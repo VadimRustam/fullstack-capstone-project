@@ -1,0 +1,7 @@
+curl -sS -X POST http://localhost:3060/api/auth/register \
+-H "Content-Type: application/json" \
+-d '{"firstName":"John","lastName":"Doe","email":"john.doe@example.com","password":"GiftLink123!"}' | jq '{email}'
+
+{
+  "email": "john.doe@example.com"
+}

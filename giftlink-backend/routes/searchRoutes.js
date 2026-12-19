@@ -2,40 +2,35 @@ const express = require('express');
 const router = express.Router();
 const connectToDatabase = require('../models/db');
 
-// Search for gifts
-router.get('/', async (req, res, next) => {
+router.get('/', async (req, res) => {
     try {
-        // Task 1: Connect to MongoDB using connectToDatabase database. Remember to use the await keyword and store the connection in `db`
-        // {{insert code here}}
+        const db = await connectToDatabase();
+        const collection = db.collection('gifts');
+        const { name, category, condition, age_years } = req.query;
 
-        const collection = db.collection("gifts");
+        const query = {};
 
-        // Initialize the query object
-        let query = {};
-
-        // Add the name filter to the query if the name parameter is not empty
-        // if (/* {{insert code here}} */) {
-            query.name = { $regex: req.query.name, $options: "i" }; // Using regex for partial match, case-insensitive
-        // }
-
-        // Task 3: Add other filters to the query
-        if (req.query.category) {
-            // {{insert code here}}
-        }
-        if (req.query.condition) {
-            // {{insert code here}} 
-        }
-        if (req.query.age_years) {
-            // {{insert code here}}
-            query.age_years = { $lte: parseInt(req.query.age_years) };
+        if (name && name.trim() !== '') {
+            query.name = { $regex: name, $options: 'i' };
         }
 
-        // Task 4: Fetch filtered gifts using the find(query) method. Make sure to use await and store the result in the `gifts` constant
-        // {{insert code here here}}
+        if (category) {
+            query.category = category;
+        }
 
+        if (condition) {
+            query.condition = condition;
+        }
+
+        if (age_years) {
+            query.age_years = { $lte: Number(age_years) };
+        }
+
+        const gifts = await collection.find(query).toArray();
         res.json(gifts);
     } catch (e) {
-        next(e);
+        console.error('Error searching gifts:', e);
+        res.status(500).send('Error searching gifts');
     }
 });
 

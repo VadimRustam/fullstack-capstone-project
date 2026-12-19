@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './RegisterPage.css';
+import { urlConfig } from '../../config';
+import { useAppContext } from '../../context/AuthContext';
 
 function RegisterPage() {
     const [firstName, setFirstName] = useState('');
@@ -8,9 +10,33 @@ function RegisterPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
 
-    const handleRegister = (e) => {
+    const [error, setError] = useState('');
+    const navigate = useNavigate();
+    const { setIsLoggedIn, setUserName } = useAppContext();
+
+    const handleRegister = async (e) => {
         e.preventDefault();
-        console.log('Register button clicked');
+        setError('');
+        try {
+            const response = await fetch(`${urlConfig.backendUrl}/api/auth/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ firstName, lastName, email, password })
+            });
+            const data = await response.json();
+            if (response.ok && data.authtoken) {
+                sessionStorage.setItem('auth-token', data.authtoken);
+                sessionStorage.setItem('name', firstName);
+                sessionStorage.setItem('email', email);
+                setUserName(firstName);
+                setIsLoggedIn(true);
+                navigate('/app');
+            } else {
+                setError(data.error || 'Registration failed');
+            }
+        } catch (e) {
+            setError('Unable to connect to the server');
+        }
     };
 
     return (
@@ -45,6 +71,7 @@ function RegisterPage() {
                                     value={password} onChange={(e) => setPassword(e.target.value)} required />
                             </div>
 
+                            {error && <div className="alert alert-danger">{error}</div>}
                             <button type="submit" className="btn btn-primary w-100">
                                 Register
                             </button>

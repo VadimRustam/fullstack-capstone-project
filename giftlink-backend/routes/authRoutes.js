@@ -55,4 +55,32 @@ router.post('/register', async (req, res) => {
     }
 });
 
+
+router.post('/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const db = await connectToDatabase();
+        const collection = db.collection('users');
+        const user = await collection.findOne({ email });
+
+        if (!user || !(await bcryptjs.compare(password, user.password))) {
+            return res.status(401).json({ error: 'Invalid email or password' });
+        }
+
+        const authtoken = jwt.sign(
+            { user: { id: user._id.toString() } },
+            JWT_SECRET,
+            { expiresIn: '24h' }
+        );
+
+        res.json({
+            authtoken,
+            email: user.email,
+            name: user.firstName
+        });
+    } catch (e) {
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
 module.exports = router;

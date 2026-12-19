@@ -1,14 +1,52 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import './LoginPage.css';
+import { urlConfig } from '../../config';
+import { useAppContext } from '../../context/AuthContext';
 
 function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
 
-    const handleLogin = (e) => {
+    const [error, setError] = useState('');
+    const navigate = useNavigate();
+    const bearerToken = sessionStorage.getItem('auth-token');
+    const { setIsLoggedIn, setUserName } = useAppContext();
+
+    useEffect(() => {
+        if (bearerToken) navigate('/app');
+    }, [bearerToken, navigate]);
+
+    const handleLogin = async (e) => {
         e.preventDefault();
-        console.log('Login button clicked');
+        setError('');
+
+        try {
+            const response = await fetch(`${urlConfig.backendUrl}/api/auth/login`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': bearerToken ? `Bearer ${bearerToken}` : ''
+                },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.authtoken) {
+                sessionStorage.setItem('auth-token', data.authtoken);
+                sessionStorage.setItem('name', data.name);
+                sessionStorage.setItem('email', data.email);
+                setUserName(data.name);
+                setIsLoggedIn(true);
+                navigate('/app');
+            } else {
+                setPassword('');
+                setError(data.error || 'Incorrect email or password');
+            }
+        } catch (e) {
+            setError('Unable to connect to the server');
+        }
     };
 
     return (
@@ -31,6 +69,7 @@ function LoginPage() {
                                     value={password} onChange={(e) => setPassword(e.target.value)} required />
                             </div>
 
+                            {error && <div className="alert alert-danger" role="alert">{error}</div>}
                             <button type="submit" className="btn btn-primary w-100">
                                 Login
                             </button>
